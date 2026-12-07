@@ -1,0 +1,5 @@
+import { EmptyState, PageHeader, Panel, StructureList } from "@/components/DashboardPrimitives";
+
+export default function LibraryPage() {
+  return <><PageHeader eyebrow="Знания" title="Библиотека" description="Единое место для сохранённых материалов и личной базы знаний."/><div className="grid gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(18rem,.65fr)]"><Panel title="Материалы" description="Сохранённые источники будут собраны в этом разделе." className="min-h-[28rem]"><EmptyState title="Библиотека пока пуста" description="После реализации раздела здесь появятся сохранённые материалы без демонстрационного содержимого."/></Panel><div className="grid gap-4 content-start"><Panel title="Коллекции" description="Тематические подборки материалов." tone="olive"><StructureList items={["Все материалы", "Без коллекции", "Избранное"]}/></Panel><Panel title="Метки" description="Будущая навигация по темам." tone="lilac"><EmptyState compact title="Меток пока нет" description="Метки появятся вместе с сохранёнными материалами."/></Panel></div></div></>;
+}

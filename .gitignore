@@ -1,0 +1,12 @@
+.env
+.DS_Store
+__pycache__/
+*.py[cod]
+*.sqlite3
+.pytest_cache/
+.venv/
+node_modules/
+.next/
+frontend/.env.local
+staticfiles/
+backend/media/
