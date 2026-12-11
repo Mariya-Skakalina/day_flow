@@ -8,6 +8,7 @@ import LibraryPage from "./library/page";
 import LeisurePage from "./leisure/page";
 import MyDayPage from "./my-day/page";
 import NotesPage from "./notes/page";
+import ShoppingPage from "./shopping/page";
 import StatisticsPage from "./statistics/page";
 
 vi.mock("@/lib/api", () => ({ api: vi.fn().mockImplementation((path: string) => path.startsWith("/api/statistics/") ? Promise.resolve({
@@ -22,7 +23,7 @@ describe("разделы DayFlow", () => {
 
   const pages = [
     ["Мой день", MyDayPage], ["Цели", GoalsPage], ["Календарь", CalendarPage],
-    ["Заметки", NotesPage], ["Библиотека", LibraryPage], ["Карточки", FlashcardsPage], ["Мой отдых", LeisurePage], ["Статистика", StatisticsPage]
+    ["Заметки", NotesPage], ["Покупки", ShoppingPage], ["Библиотека", LibraryPage], ["Карточки", FlashcardsPage], ["Мой отдых", LeisurePage], ["Статистика", StatisticsPage]
   ] as const;
 
   for (const [title, Page] of pages) {

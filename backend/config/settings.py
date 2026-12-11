@@ -61,6 +61,7 @@ INSTALLED_APPS = [
     "leisure",
     "knowledge",
     "flashcards",
+    "shopping",
 ]
 
 MIDDLEWARE = [

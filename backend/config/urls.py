@@ -17,6 +17,7 @@ urlpatterns = [
     path("api/statistics/", include("analytics.urls")),
     path("api/leisure/", include("leisure.urls")),
     path("api/flashcards/", include("flashcards.urls")),
+    path("api/shopping/", include("shopping.urls")),
 ]
 
 if settings.DEBUG:

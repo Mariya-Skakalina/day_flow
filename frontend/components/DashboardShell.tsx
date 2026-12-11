@@ -17,6 +17,7 @@ const navigation = [
   { label: "Цели", href: "/goals", icon: "target" },
   { label: "Календарь", href: "/calendar", icon: "calendar" },
   { label: "Заметки", href: "/notes", icon: "notes" },
+  { label: "Покупки", href: "/shopping", icon: "cart" },
   { label: "Карточки", href: "/flashcards", icon: "cards" },
   { label: "Отдых", href: "/leisure", icon: "leisure" },
   { label: "Статистика", href: "/statistics", icon: "statistics" }
@@ -29,6 +30,7 @@ function NavIcon({ name }: { name: (typeof navigation)[number]["icon"] }) {
     target: <><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="m14 10 6-6M16 4h4v4"/></>,
     calendar: <><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></>,
     notes: <><path d="M5 3h11l3 3v15H5z"/><path d="M15 3v4h4M8 12h8M8 16h6"/></>,
+    cart: <><circle cx="9.5" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/><path d="M3 4h2.2l2.3 12h10.3L20 8H6"/></>,
     library: <><path d="m4 6 8-4 8 4-8 4zM4 11l8 4 8-4M4 16l8 4 8-4"/></>,
     cards: <><rect x="3" y="6" width="15" height="14" rx="2"/><path d="m7 6 1-3h13v14l-3 1M7 11h7M7 15h5"/></>,
     leisure: <><rect x="3" y="5" width="18" height="15" rx="2"/><path d="m8 2 4 3 4-3M8 10l3 2-3 2zM15 10h3M15 14h3"/></>,

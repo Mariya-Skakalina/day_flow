@@ -1,0 +1,33 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(ls /Users/mariaskakalina/Documents/Example/frontend && find /Users/mariaskakalina/Documents/Example/frontend/src -type d | head -50)",
+      "Bash(for d in accounts planner notes habits goals leisure knowledge flashcards analytics; do echo \"== $d ==\"; ls /Users/mariaskakalina/Documents/Example/backend/$d/migrations 2>/dev/null | grep -v __ | tail -3; ls /Users/mariaskakalina/Documents/Example/backend/$d/tests 2>/dev/null; done)",
+      "Bash(ls /Users/mariaskakalina/Documents/Example/frontend/lib /Users/mariaskakalina/Documents/Example/frontend/app; grep -n -i \"test\\\\|makemigrations\\\\|migrate\" /Users/mariaskakalina/Documents/Example/README.md | head -30)",
+      "Bash(sed -n 80,110p /Users/mariaskakalina/Documents/Example/README.md; grep -rn \"shopping\" /Users/mariaskakalina/Documents/Example/backend --include=*.py -il; ls /Users/mariaskakalina/Documents/Example/backend/knowledge)",
+      "Bash(grep -n \"goal-\" /Users/mariaskakalina/Documents/Example/frontend/app/globals.css | head -30; grep -n \"completion-toggle\\\\|EmptyState\\\\|SectionTag\" /Users/mariaskakalina/Documents/Example/frontend/components/DashboardPrimitives.tsx /Users/mariaskakalina/Documents/Example/frontend/components/CompletionStyle.tsx | head -20)",
+      "Bash(grep -n \"CompletionMark\\\\|completion-toggle\\\\|window.confirm\\\\|form.reset\\\\|FormData\\\\|PageHeader\\\\|EmptyState\" /Users/mariaskakalina/Documents/Example/frontend/components/GoalsWorkspace.tsx | head -20; grep -rn \"workspace-error\\\\|@media\" /Users/mariaskakalina/Documents/Example/frontend/app/globals.css | grep -c \"@media\"; sed -n '1,40p' /Users/mariaskakalina/Documents/Example/frontend/lib/api.ts)",
+      "Bash(grep -n \"errorMessage\" -A 15 /Users/mariaskakalina/Documents/Example/frontend/lib/api.ts | head -25)",
+      "Bash(docker compose:*)",
+      "Bash(git ls-tree -r --name-only remotes/main/main | grep -i shopping; echo ---; git ls-tree -r --name-only main | grep -i shopping; echo ---; git show da039e5 --stat | head -40)",
+      "Bash(rm backend/shopping/migrations/0001_initial.py && docker compose exec backend python manage.py makemigrations shopping && docker compose exec backend python manage.py makemigrations --check --dry-run && docker compose exec backend python manage.py sqlmigrate shopping 0001)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\\\\n\" http://127.0.0.1:8000/api/shopping/items/ && docker compose exec backend python manage.py shell -c \"\nfrom shopping.models import ShoppingItem\nfrom shopping.serializers import ShoppingItemSerializer\nimport json\nitems = ShoppingItem.objects.filter\\(owner__username='m.skakalina@yandex.ru'\\)\nprint\\(json.dumps\\(ShoppingItemSerializer\\(items, many=True\\).data, ensure_ascii=False, indent=1\\)\\)\")",
+      "Bash(ls frontend/node_modules/next/dist/docs/ 2>/dev/null | head -30)",
+      "Bash(find frontend/node_modules/next/dist/docs/01-app -iname \"*page*\" | head; echo ---; grep -n \"goal-create\\\\|goal-subtask-row\\\\|completion-toggle\\\\|item-actions\\\\|item-edit\\\\|workspace-error\\\\|goals-toolbar\\\\|goal-tabs\" frontend/app/globals.css | head -40)",
+      "Bash(wc -l frontend/app/globals.css; grep -n \"workspace-panel\\\\|panel-heading\\\\|@media\" frontend/app/globals.css | head -30)",
+      "Bash(docker compose exec frontend npm test 2>&1 | tail -30)",
+      "Bash(docker compose exec frontend npx vitest run components/ShoppingWorkspace.test.tsx 2>&1 | grep -E \"✓|×|✗|FAIL|failed|passed|→\" | head -30)",
+      "Bash(docker compose exec frontend npx vitest run components/ShoppingWorkspace.test.tsx 2>&1 | grep -B2 -A12 \"FAIL.*быстро\" | head -50)",
+      "Bash(docker compose exec frontend npm test 2>&1 | tail -6 && docker compose exec frontend npm run lint 2>&1 | tail -10)",
+      "Bash(docker compose exec frontend npm test 2>&1 | grep -E \"Test Files|Tests \")",
+      "Bash(docker compose exec frontend npx vitest run components/ShoppingWorkspace.test.tsx 2>&1 | grep -A20 \"Failed Tests\" | head -60)",
+      "Bash(docker compose exec frontend npx vitest run components/ShoppingWorkspace.test.tsx 2>&1 | grep -E \"shopping-item-name|workspace-error|Сыр|Яйца|Молоко|value=|shopping-create\" | head -40)",
+      "Bash(docker compose exec frontend npm test 2>&1 | grep -E \"Test Files|Tests |FAIL\" )",
+      "Bash(docker compose exec frontend npx vitest run components/ShoppingWorkspace.test.tsx -t \"дубликате\" 2>&1 | grep -B3 -A18 \"FAIL\\\\|AssertionError\\\\|TestingLibraryElementError\" | head -60)",
+      "Bash(docker compose exec frontend npm test 2>&1 | grep -E \"Test Files|Tests |FAIL\")",
+      "Bash(docker compose exec frontend npm run lint 2>&1 | tail -6)",
+      "Bash(mkdir -p /tmp/dayflow-ui-check && cd /tmp/dayflow-ui-check && npm i playwright-core --no-fund --no-audit 2>&1 | tail -2)",
+      "Bash(cd /tmp/dayflow-ui-check && node check.mjs)"
+    ]
+  }
+}

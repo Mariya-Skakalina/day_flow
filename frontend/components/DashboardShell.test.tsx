@@ -29,7 +29,7 @@ describe("DashboardShell", () => {
 
   afterEach(cleanup);
 
-  it("показывает семь маршрутов без библиотеки, пользователя и активный раздел", async () => {
+  it("показывает восемь маршрутов без библиотеки, пользователя и активный раздел", async () => {
     apiMock.mockResolvedValueOnce(approvedUser);
     render(<DashboardShell><h1>Содержимое</h1></DashboardShell>);
 
@@ -38,7 +38,7 @@ describe("DashboardShell", () => {
 
     const expected = [
       ["Мой день", "/my-day"], ["Цели", "/goals"], ["Календарь", "/calendar"],
-      ["Заметки", "/notes"], ["Карточки", "/flashcards"], ["Отдых", "/leisure"], ["Статистика", "/statistics"]
+      ["Заметки", "/notes"], ["Покупки", "/shopping"], ["Карточки", "/flashcards"], ["Отдых", "/leisure"], ["Статистика", "/statistics"]
     ];
     for (const [label, href] of expected) expect(screen.getByRole("link", { name: label }).getAttribute("href")).toBe(href);
     expect(screen.queryByRole("link", { name: "Привычки" })).toBeNull();
