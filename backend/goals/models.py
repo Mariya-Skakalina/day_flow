@@ -32,14 +32,25 @@ class GoalSubtask(models.Model):
         related_name="subtasks",
         verbose_name="цель",
     )
+    parent = models.ForeignKey(
+        "self",
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="children",
+        verbose_name="родительская группа",
+    )
     title = models.CharField("название", max_length=200)
+    is_group = models.BooleanField("группа", default=False)
+    position = models.PositiveIntegerField("позиция", default=0)
     is_completed = models.BooleanField("выполнено", default=False, db_index=True)
     completed_at = models.DateTimeField("фактически выполнено", null=True, blank=True)
     created_at = models.DateTimeField("создано", auto_now_add=True)
     updated_at = models.DateTimeField("обновлено", auto_now=True)
 
     class Meta:
-        ordering = ["created_at", "id"]
+        ordering = ["position", "created_at", "id"]
+        indexes = [models.Index(fields=["goal", "parent"], name="goals_subtask_parent_idx")]
         verbose_name = "подзадача цели"
         verbose_name_plural = "подзадачи целей"
 

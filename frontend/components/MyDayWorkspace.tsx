@@ -12,7 +12,8 @@ import { CalendarProgress, dateKey, monthCells, monthKey, sameDate } from "@/lib
 
 type Task = { id: number; title: string; date: string; is_completed: boolean; goal_subtask_id: number | null; goal_id: number | null; goal_title: string | null; goal_subtask_title: string | null; recurrence_id: number | null; repeat_type: string | null; created_at: string; updated_at: string };
 type Habit = { id: number; title: string; completed: boolean; created_at: string; updated_at: string };
-type AvailableSubtask = { id: number; title: string; goal_id: number; goal_title: string };
+type AvailableSubtask = { id: number; title: string; goal_id: number; goal_title: string; path?: string[] };
+type BulkPlanResult = { tasks: Task[]; added_count: number; skipped_ids: number[] };
 type TaskUpdate = Task & { celebration?: CelebrationKind | null; affected_dates?: string[] };
 
 const weekdays = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
@@ -33,6 +34,8 @@ export function MyDayWorkspace() {
   const [editingHabit, setEditingHabit] = useState<number | null>(null);
   const [editValue, setEditValue] = useState("");
   const [exitingTasks, setExitingTasks] = useState<Set<number>>(() => new Set());
+  const [selectedSubtasks, setSelectedSubtasks] = useState<Set<number>>(() => new Set());
+  const [pickerFilter, setPickerFilter] = useState("");
   const [celebration, setCelebration] = useState<CelebrationState | null>(null);
   const celebrationSequence = useRef(0);
   const celebrationTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -88,6 +91,7 @@ export function MyDayWorkspace() {
     setLoading(true);
     setEditingTask(null);
     setEditingHabit(null);
+    setSelectedSubtasks(new Set());
     setSelectedDate(date);
   }
 
@@ -169,6 +173,30 @@ export function MyDayWorkspace() {
     finally { setBusy(""); }
   }
 
+  function toggleSelected(id: number) {
+    setSelectedSubtasks((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  async function planSelected() {
+    const ids = [...selectedSubtasks];
+    if (!ids.length) return;
+    setBusy("plan-bulk"); setError("");
+    try {
+      const result = await api<BulkPlanResult>("/api/planner/goal-tasks/bulk/", { method: "POST", body: JSON.stringify({ subtask_ids: ids, date: selectedKey }) });
+      setTasks((current) => [...current, ...result.tasks]);
+      const removed = new Set(ids);
+      setAvailableSubtasks((current) => current.filter((item) => !removed.has(item.id)));
+      setSelectedSubtasks(new Set());
+      setCalendarRevision((current) => current + 1);
+    } catch (caught) { setError(errorMessage(caught)); }
+    finally { setBusy(""); }
+  }
+
   async function createHabit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
@@ -228,7 +256,16 @@ export function MyDayWorkspace() {
       <Panel title="Задачи дня" description={dateLabel} className="tasks-panel">
         <div className="panel-toolbar"><SectionTag>{loading ? "Загружаем" : `${tasks.length} ${tasks.length === 1 ? "задача" : "задач"}`}</SectionTag><span>Только выбранная дата</span></div>
         <form className="inline-create" onSubmit={createTask}><label className="sr-only" htmlFor="new-task">Новая задача</label><input id="new-task" name="title" maxLength={200} placeholder="Добавить задачу на этот день" required/><button type="submit" disabled={busy === "task-create"}>{busy === "task-create" ? "…" : "+"}<span>Добавить</span></button></form>
-        <details className="goal-day-picker"><summary>Выбрать из целей <span>{availableSubtasks.length}</span></summary>{availableSubtasks.length === 0 ? <p>Все доступные шаги уже запланированы на этот день или активных подзадач пока нет.</p> : <div>{availableSubtasks.map((subtask) => <div className="goal-day-option" key={subtask.id}><span><small>{subtask.goal_title}</small><strong>{subtask.title}</strong></span><button type="button" disabled={busy === `plan-${subtask.id}`} onClick={() => planSubtask(subtask)}>Добавить</button></div>)}</div>}</details>
+        <details className="goal-day-picker"><summary>Выбрать из целей <span>{availableSubtasks.length}</span></summary>{availableSubtasks.length === 0 ? <p>Все доступные шаги уже запланированы на этот день или активных подзадач пока нет.</p> : (() => {
+          const query = pickerFilter.trim().toLowerCase();
+          const filtered = query ? availableSubtasks.filter((subtask) => `${subtask.goal_title} ${subtask.title} ${(subtask.path ?? []).join(" ")}`.toLowerCase().includes(query)) : availableSubtasks;
+          return <div>
+            <label className="sr-only" htmlFor="goal-day-filter">Фильтр заданий из целей</label>
+            <input id="goal-day-filter" className="goal-day-filter" value={pickerFilter} placeholder="Фильтр по цели, группе или заданию" onChange={(event) => setPickerFilter(event.target.value)}/>
+            {filtered.length === 0 ? <p>Ничего не найдено — измените фильтр.</p> : filtered.map((subtask) => <div className="goal-day-option" key={subtask.id}><input type="checkbox" checked={selectedSubtasks.has(subtask.id)} aria-label={`Выбрать «${subtask.title}»`} onChange={() => toggleSelected(subtask.id)}/><span><small>{subtask.goal_title}{subtask.path?.length ? ` › ${subtask.path.join(" › ")}` : ""}</small><strong>{subtask.title}</strong></span><button type="button" disabled={busy === `plan-${subtask.id}`} onClick={() => planSubtask(subtask)}>Добавить</button></div>)}
+            {selectedSubtasks.size > 0 && <button type="button" className="goal-day-bulk" disabled={busy === "plan-bulk"} onClick={planSelected}>{busy === "plan-bulk" ? "Добавляем…" : `Добавить выбранные (${selectedSubtasks.size})`}</button>}
+          </div>;
+        })()}</details>
         {loading ? <div className="list-loading">Загружаем задачи…</div> : tasks.length === 0 ? <EmptyState title="День пока свободен" description="Добавьте обычную задачу или выберите следующий шаг из активной цели."/> : <div className="day-items">{tasks.map((task) => <div className={`day-item ${task.is_completed ? "is-completed" : ""} ${exitingTasks.has(task.id) ? "is-leaving" : ""}`} key={task.id}><button className="completion-toggle" type="button" aria-label={task.is_completed ? `Снять отметку с задачи «${task.title}»` : `Отметить задачу «${task.title}»`} aria-pressed={task.is_completed} disabled={busy === `task-${task.id}` || exitingTasks.has(task.id)} onClick={() => toggleTask(task)}><CompletionMark checked={task.is_completed}/></button>{editingTask === task.id ? <form className="item-edit" onSubmit={(event) => { event.preventDefault(); saveTask(task); }}><label className="sr-only" htmlFor={`task-${task.id}`}>Название задачи</label><input id={`task-${task.id}`} value={editValue} maxLength={200} autoFocus onChange={(event) => setEditValue(event.target.value)}/><button type="submit">Сохранить</button><button type="button" onClick={() => setEditingTask(null)}>Отмена</button></form> : <><span className="item-copy"><span className="item-title">{task.title}</span>{task.goal_subtask_id && <small className="goal-source">Цель · {task.goal_title}</small>}{task.recurrence_id && <small className="recurrence-source">Повторяется · управление в календаре</small>}</span><div className="item-actions">{!task.goal_subtask_id && !task.recurrence_id && <button type="button" onClick={() => { setEditingTask(task.id); setEditingHabit(null); setEditValue(task.title); }} aria-label={`Редактировать задачу «${task.title}»`}>✎</button>}{!task.recurrence_id && <button type="button" onClick={() => deleteTask(task)} aria-label={task.goal_subtask_id ? `Убрать подзадачу «${task.title}» из плана дня` : `Удалить задачу «${task.title}»`}>×</button>}</div></>}</div>)}</div>}
       </Panel>
       <div className="my-day-side">

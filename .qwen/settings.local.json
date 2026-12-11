@@ -27,7 +27,22 @@
       "Bash(docker compose exec frontend npm test 2>&1 | grep -E \"Test Files|Tests |FAIL\")",
       "Bash(docker compose exec frontend npm run lint 2>&1 | tail -6)",
       "Bash(mkdir -p /tmp/dayflow-ui-check && cd /tmp/dayflow-ui-check && npm i playwright-core --no-fund --no-audit 2>&1 | tail -2)",
-      "Bash(cd /tmp/dayflow-ui-check && node check.mjs)"
+      "Bash(cd /tmp/dayflow-ui-check && node check.mjs)",
+      "Bash(head -60 backend/goals/migrations/0002_goalcompletionevent.py backend/planner/migrations/0002_task_goal_subtask_task_unique_goal_subtask_per_date.py backend/planner/migrations/0004_task_completed_at.py backend/notes/migrations/0002_notefolder_note_folder.py; wc -l backend/goals/tests/test_goals.py backend/planner/tests/test_tasks.py backend/analytics/tests/test_statistics.py)",
+      "Bash(ls \"frontend/app/\\(dashboard\\)/my-day\" \"frontend/app/\\(dashboard\\)/goals\" frontend/app/my-day; head -20 \"frontend/app/\\(dashboard\\)/my-day/page.tsx\" \"frontend/app/\\(dashboard\\)/goals/page.tsx\" frontend/app/my-day/page.tsx 2>/dev/null; head -60 frontend/lib/calendar.ts; sed -n '30,60p' frontend/lib/flashcards.ts)",
+      "Bash(docker compose exec backend python manage.py makemigrations goals && docker compose exec backend python manage.py migrate && docker compose exec backend python manage.py test goals analytics planner 2>&1 | tail -6)",
+      "Bash(docker compose exec backend python manage.py makemigrations --check --dry-run && docker compose exec backend python manage.py test 2>&1 | tail -8)",
+      "Bash(docker compose exec backend python manage.py test goals planner 2>&1 | grep -B1 -A22 \"FAIL:\" | head -100)",
+      "Bash(docker compose exec backend python manage.py test 2>&1 | tail -5)",
+      "Bash(docker compose exec backend python manage.py test goals 2>&1 | grep -B1 -A18 \"FAIL:\" | head -70)",
+      "Bash(curl -s -o /dev/null -w \"goals:%{http_code} \" \"http://127.0.0.1:8000/api/goals/\" && curl -s -o /dev/null -w \"bulk:%{http_code}\\\\n\" -X POST \"http://127.0.0.1:8000/api/planner/goal-tasks/bulk/\" && docker compose exec backend python manage.py shell -c \"\nfrom goals.models import Goal\nfrom goals.serializers import GoalSerializer\nimport json\ngoals = Goal.objects.filter\\(owner__username='m.skakalina@yandex.ru'\\)[:3]\nfor g in goals:\n    d = GoalSerializer\\(g\\).data\n    print\\(json.dumps\\({'title': d['title'], 'total': d['total_count'], 'completed': d['completed_count'], 'progress': d['progress'], 'subtasks': len\\(d['subtasks']\\)}, ensure_ascii=False\\)\\)\")",
+      "Bash(grep -o 'scope-backdrop[^>]*>' frontend/components/CalendarWorkspace.tsx | head -2; grep -o 'scope-dialog[^>]*>' frontend/components/CalendarWorkspace.tsx | head -2; grep -n \"scope-backdrop\\\\|scope-dialog\" frontend/app/globals.css | head)",
+      "Bash(docker compose exec frontend npm test 2>&1 | grep -E \"Test Files|Tests |FAIL\" ; docker compose exec frontend npm run lint 2>&1 | tail -8)",
+      "Bash(docker compose exec frontend npx vitest run lib/goalTree.test.ts 2>&1 | grep -B2 -A14 \"AssertionError\\\\|FAIL \" | head -40)",
+      "Bash(docker compose exec frontend npm test 2>&1 | grep -E \"Test Files|Tests |FAIL\"; docker compose exec frontend npm run lint 2>&1 | tail -5)",
+      "Bash(docker compose exec frontend npm run build 2>&1 | tail -25)",
+      "Bash(docker compose exec frontend npm run build 2>&1 | tail -12)",
+      "Bash(cd /tmp/dayflow-ui-check && node goals.mjs)"
     ]
   }
 }

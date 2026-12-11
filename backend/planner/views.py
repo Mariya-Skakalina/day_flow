@@ -16,6 +16,7 @@ from goals.services import complete_subtask
 from .models import RecurrenceSchedule, Task
 from .recurrence import RecurrenceValues, materialize_instances, split_schedule
 from .serializers import (
+    GoalTaskPlanBulkSerializer,
     GoalTaskPlanSerializer,
     RecurrenceInputSerializer,
     TaskCreateSerializer,
@@ -190,6 +191,7 @@ class PlanGoalSubtaskView(APIView):
             goal__owner=request.user,
             goal__is_archived=False,
             is_completed=False,
+            is_group=False,
         )
         try:
             task = Task.objects.create(
@@ -201,6 +203,49 @@ class PlanGoalSubtaskView(APIView):
         except IntegrityError as error:
             raise ValidationError({"detail": "Эта подзадача уже добавлена на выбранную дату."}) from error
         return Response(TaskSerializer(task).data, status=status.HTTP_201_CREATED)
+
+
+class PlanGoalSubtaskBulkView(APIView):
+    @transaction.atomic
+    def post(self, request):
+        serializer = GoalTaskPlanBulkSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        ids = list(dict.fromkeys(serializer.validated_data["subtask_ids"]))
+        selected_date = serializer.validated_data["date"]
+        subtasks = list(
+            GoalSubtask.objects.select_for_update().filter(
+                pk__in=ids,
+                goal__owner=request.user,
+                goal__is_archived=False,
+                is_completed=False,
+                is_group=False,
+            )
+        )
+        if len(subtasks) != len(ids):
+            raise ValidationError({"subtask_ids": "Некоторые задания недоступны для планирования."})
+        existing = list(Task.objects.filter(goal_subtask__in=ids, date=selected_date))
+        planned_ids = {task.goal_subtask_id for task in existing}
+        existing_pks = {task.pk for task in existing}
+        Task.objects.bulk_create(
+            [
+                Task(owner=request.user, goal_subtask=subtask, title=subtask.title, date=selected_date)
+                for subtask in subtasks if subtask.pk not in planned_ids
+            ],
+            ignore_conflicts=True,
+        )
+        created = list(
+            Task.objects.filter(owner=request.user, goal_subtask__in=ids, date=selected_date)
+            .exclude(pk__in=existing_pks)
+            .order_by("id")
+        )
+        return Response(
+            {
+                "tasks": TaskSerializer(created, many=True).data,
+                "added_count": len(created),
+                "skipped_ids": sorted(planned_ids),
+            },
+            status=status.HTTP_201_CREATED,
+        )
 
 
 class CalendarProgressView(APIView):

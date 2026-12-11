@@ -106,3 +106,16 @@ class TaskUpdateSerializer(serializers.Serializer):
 class GoalTaskPlanSerializer(serializers.Serializer):
     subtask_id = serializers.IntegerField(min_value=1)
     date = serializers.DateField()
+
+
+class GoalTaskPlanBulkSerializer(serializers.Serializer):
+    subtask_ids = serializers.ListField(
+        child=serializers.IntegerField(min_value=1),
+        allow_empty=False,
+        max_length=200,
+        error_messages={
+            "empty": "Выберите хотя бы одно задание.",
+            "max_length": "Не больше 200 заданий за один раз.",
+        },
+    )
+    date = serializers.DateField()

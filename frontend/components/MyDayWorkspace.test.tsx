@@ -83,6 +83,38 @@ describe("MyDayWorkspace", () => {
     expect(screen.queryByText("Подготовить портфолио")).toBeTruthy();
   });
 
+  it("добавляет несколько заданий из разных целей одним запросом", async () => {
+    const first = { ...availableSubtask, path: ["Модуль 1"] };
+    const second = { id: 10, title: "Grammar", goal_id: 6, goal_title: "Английский", path: ["Unit 9", "Student's Book"] };
+    apiMock.mockImplementation((path: string, options?: RequestInit) => {
+      if (!options && path.startsWith("/api/planner/tasks/")) return Promise.resolve([task]);
+      if (!options && path.startsWith("/api/habits/")) return Promise.resolve([habit]);
+      if (!options && path.startsWith("/api/goals/subtasks/available/")) return Promise.resolve([first, second]);
+      if (!options && path.startsWith("/api/planner/calendar/")) return Promise.resolve([]);
+      if (path === "/api/planner/goal-tasks/bulk/" && options?.method === "POST") {
+        const payload = JSON.parse(String(options.body));
+        return Promise.resolve({
+          tasks: payload.subtask_ids.map((id: number, index: number) => ({ ...task, id: 100 + index, title: id === 8 ? first.title : second.title, goal_subtask_id: id })),
+          added_count: payload.subtask_ids.length,
+          skipped_ids: [],
+        });
+      }
+      return Promise.resolve(null);
+    });
+    render(<MyDayWorkspace/>);
+    await screen.findByText("Задача дня");
+    expect(screen.getByText("Английский › Unit 9 › Student's Book")).toBeTruthy();
+    fireEvent.click(screen.getByLabelText("Выбрать «Подготовить портфолио»"));
+    fireEvent.click(screen.getByLabelText("Выбрать «Grammar»"));
+    fireEvent.click(screen.getByRole("button", { name: "Добавить выбранные (2)" }));
+    await waitFor(() => expect(apiMock).toHaveBeenCalledWith("/api/planner/goal-tasks/bulk/", expect.objectContaining({
+      method: "POST",
+      body: expect.stringContaining("\"subtask_ids\":[8,10]"),
+    })));
+    await waitFor(() => expect(screen.queryByLabelText("Выбрать «Grammar»")).toBeNull());
+    expect(screen.getAllByText("Grammar").length).toBeGreaterThan(0);
+  });
+
   it("редактирует и удаляет записи с подтверждением", async () => {
     const user = userEvent.setup();
     render(<MyDayWorkspace/>);

@@ -86,6 +86,7 @@ class StatisticsOverviewView(APIView):
         subtasks = list(
             GoalSubtask.objects.filter(
                 goal__owner=request.user,
+                is_group=False,
                 completed_at__gte=start_at,
                 completed_at__lt=end_at,
             ).select_related("goal").only("id", "title", "completed_at", "goal__id", "goal__title")
@@ -157,8 +158,8 @@ class StatisticsOverviewView(APIView):
         active_goals = list(
             Goal.objects.filter(owner=request.user, is_archived=False)
             .annotate(
-                total_count=Count("subtasks"),
-                completed_count=Count("subtasks", filter=Q(subtasks__is_completed=True)),
+                total_count=Count("subtasks", filter=Q(subtasks__is_group=False)),
+                completed_count=Count("subtasks", filter=Q(subtasks__is_group=False, subtasks__is_completed=True)),
             )
             .order_by("-updated_at", "-id")
         )

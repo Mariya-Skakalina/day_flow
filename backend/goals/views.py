@@ -1,3 +1,5 @@
+from types import SimpleNamespace
+
 from django.db.models import Prefetch
 from django.utils.dateparse import parse_date
 from rest_framework import generics, status
@@ -7,12 +9,20 @@ from rest_framework.views import APIView
 
 from .models import Goal, GoalSubtask
 from .serializers import AvailableSubtaskSerializer, GoalSerializer, GoalSubtaskSerializer
-from .services import add_subtask, complete_empty_goal, complete_subtask, delete_subtask, rename_subtask
+from .services import (
+    add_subtask,
+    bulk_add_subtasks,
+    complete_empty_goal,
+    complete_subtask,
+    delete_subtask,
+    rename_subtask,
+)
+from .tree import ancestor_path
 
 
 def goal_queryset(user):
     return Goal.objects.filter(owner=user).prefetch_related(
-        Prefetch("subtasks", queryset=GoalSubtask.objects.order_by("created_at", "id"))
+        Prefetch("subtasks", queryset=GoalSubtask.objects.order_by("position", "created_at", "id"))
     )
 
 
@@ -46,21 +56,58 @@ class GoalCompleteView(APIView):
         return Response({"goal": GoalSerializer(goal).data, "celebration": result.celebration})
 
 
+def parse_parent_id(request):
+    parent_id = request.data.get("parent_id")
+    if parent_id is None:
+        return None
+    try:
+        return int(parent_id)
+    except (TypeError, ValueError):
+        raise ValidationError({"parent_id": "Некорректная группа."}) from None
+
+
 class GoalSubtaskCreateView(APIView):
     def post(self, request, goal_pk):
         serializer = GoalSubtaskSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+        parent_id = parse_parent_id(request)
+        is_group = bool(request.data.get("is_group", False))
         try:
             goal, _, reactivated = add_subtask(
                 goal_id=goal_pk,
                 owner=request.user,
                 title=serializer.validated_data["title"],
+                parent_id=parent_id,
+                is_group=is_group,
             )
         except Goal.DoesNotExist:
             return Response(status=status.HTTP_404_NOT_FOUND)
+        except ValueError as error:
+            raise ValidationError({"detail": str(error)}) from error
         refreshed = goal_queryset(request.user).get(pk=goal.pk)
         return Response(
             {"goal": GoalSerializer(refreshed).data, "reactivated": reactivated},
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class GoalBulkSubtaskCreateView(APIView):
+    def post(self, request, goal_pk):
+        parent_id = parse_parent_id(request)
+        try:
+            goal, created_count, reactivated = bulk_add_subtasks(
+                goal_id=goal_pk,
+                owner=request.user,
+                parent_id=parent_id,
+                items=request.data.get("items"),
+            )
+        except Goal.DoesNotExist:
+            return Response(status=status.HTTP_404_NOT_FOUND)
+        except ValueError as error:
+            raise ValidationError({"detail": str(error)}) from error
+        refreshed = goal_queryset(request.user).get(pk=goal.pk)
+        return Response(
+            {"goal": GoalSerializer(refreshed).data, "reactivated": reactivated, "created_count": created_count},
             status=status.HTTP_201_CREATED,
         )
 
@@ -95,6 +142,8 @@ class GoalSubtaskCompleteView(APIView):
             result = complete_subtask(subtask_id=pk, owner=request.user)
         except GoalSubtask.DoesNotExist:
             return Response(status=status.HTTP_404_NOT_FOUND)
+        except ValueError as error:
+            raise ValidationError({"detail": str(error)}) from error
         goal = goal_queryset(request.user).get(pk=result.goal.pk)
         return Response({
             "goal": GoalSerializer(goal).data,
@@ -115,8 +164,18 @@ class AvailableSubtaskListView(generics.ListAPIView):
                 goal__owner=self.request.user,
                 goal__is_archived=False,
                 is_completed=False,
+                is_group=False,
             )
             .exclude(day_entries__date=selected_date)
             .select_related("goal")
-            .order_by("goal__created_at", "created_at", "id")
+            .order_by("goal__created_at", "position", "created_at", "id")
         )
+
+    def get_serializer_context(self):
+        context = super().get_serializer_context()
+        subtasks = list(self.get_queryset())
+        goal_ids = {item.goal_id for item in subtasks}
+        rows = GoalSubtask.objects.filter(goal_id__in=goal_ids).values("id", "title", "parent_id")
+        by_id = {row["id"]: SimpleNamespace(**row) for row in rows}
+        context["paths"] = {item.pk: ancestor_path(item, by_id) for item in subtasks}
+        return context

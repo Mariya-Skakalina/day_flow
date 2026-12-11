@@ -70,6 +70,54 @@ describe("GoalsWorkspace", () => {
     expect(screen.getByText("Завершена")).toBeTruthy();
   });
 
+  it("показывает вложенные группы сворачиваемыми и считает прогресс групп", async () => {
+    const nestedGoal = { ...activeGoal, id: 30, title: "Освоить SQL", completed_count: 1, total_count: 2, progress: 50, subtasks: [
+      { id: 21, title: "Модуль 1", parent_id: null, is_group: true, position: 1, is_completed: false, completed_at: null, created_at: "", updated_at: "", completed_count: 1, total_count: 2, progress: 50 },
+      { id: 22, title: "Урок 9", parent_id: 21, is_group: true, position: 1, is_completed: false, completed_at: null, created_at: "", updated_at: "", completed_count: 1, total_count: 2, progress: 50 },
+      { id: 23, title: "Задание 1", parent_id: 22, is_group: false, position: 1, is_completed: true, completed_at: "2026-12-10T10:00:00Z", created_at: "", updated_at: "" },
+      { id: 24, title: "Задание 2", parent_id: 22, is_group: false, position: 2, is_completed: false, completed_at: null, created_at: "", updated_at: "" },
+    ] };
+    apiMock.mockImplementation((path: string) => path.includes("status=active") ? Promise.resolve([nestedGoal]) : Promise.resolve([]));
+    render(<GoalsWorkspace/>);
+    await screen.findByText("Освоить SQL");
+    expect(screen.queryByText("Задание 2")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Раскрыть «Модуль 1»" }));
+    expect(screen.getByText("Урок 9")).toBeTruthy();
+    expect(screen.queryByText("Задание 2")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Раскрыть «Урок 9»" }));
+    expect(screen.getByText("Задание 2")).toBeTruthy();
+    expect(screen.getAllByText("1 из 2")).toHaveLength(2);
+    fireEvent.click(screen.getByRole("button", { name: "Свернуть «Модуль 1»" }));
+    expect(screen.queryByText("Задание 2")).toBeNull();
+  });
+
+  it("массовое добавление из модалки шлёт ровно один запрос", async () => {
+    const user = userEvent.setup();
+    const nestedGoal = { ...activeGoal, id: 30, title: "Освоить SQL", completed_count: 0, total_count: 0, progress: 0, subtasks: [
+      { id: 21, title: "Модуль 1", parent_id: null, is_group: true, position: 1, is_completed: false, completed_at: null, created_at: "", updated_at: "", completed_count: 0, total_count: 0, progress: 0 },
+      { id: 22, title: "Урок 9", parent_id: 21, is_group: true, position: 1, is_completed: false, completed_at: null, created_at: "", updated_at: "", completed_count: 0, total_count: 0, progress: 0 },
+    ] };
+    let bulkCalls = 0;
+    apiMock.mockImplementation((path: string, options?: RequestInit) => {
+      if (!options && path.includes("status=active")) return Promise.resolve([nestedGoal]);
+      if (path === "/api/goals/30/bulk-subtasks/" && options?.method === "POST") { bulkCalls += 1; return Promise.resolve({ goal: nestedGoal, reactivated: false, created_count: 2 }); }
+      return Promise.resolve([]);
+    });
+    render(<GoalsWorkspace/>);
+    await screen.findByText("Освоить SQL");
+    fireEvent.click(screen.getByRole("button", { name: "Раскрыть «Модуль 1»" }));
+    fireEvent.click(screen.getByRole("button", { name: "Раскрыть «Урок 9»" }));
+    fireEvent.click(screen.getByRole("button", { name: "Массовое добавление в «Урок 9»" }));
+    await user.type(screen.getByLabelText("Список элементов"), "Задание 3\nЗадание 4");
+    expect(screen.getByText("Элементов: 2")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Добавить (2)" }));
+    await waitFor(() => expect(bulkCalls).toBe(1));
+    const call = apiMock.mock.calls.find(([path]) => path === "/api/goals/30/bulk-subtasks/")!;
+    const body = JSON.parse(String((call[1] as RequestInit).body));
+    expect(body.parent_id).toBe(22);
+    expect(body.items).toEqual([{ title: "Задание 3" }, { title: "Задание 4" }]);
+  });
+
   it("при завершении последнего шага показывает большой салют вместо малого", async () => {
     const oneStepGoal = { ...activeGoal, total_count: 1, subtasks: [firstSubtask] };
     const completedGoal = { ...oneStepGoal, is_archived: true, completed_at: "2026-11-24T11:00:00Z", completed_count: 1, progress: 100, subtasks: [{ ...firstSubtask, is_completed: true, completed_at: "2026-11-24T11:00:00Z" }] };
